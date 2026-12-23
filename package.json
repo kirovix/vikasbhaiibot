@@ -1,0 +1,13 @@
+{
+  "name": "covestion-conversions-api",
+  "version": "1.0.0",
+  "description": "Conversions page using the Meta Pixel and the Meta Conversions API",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}

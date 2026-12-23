@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3c4"/>
+      <stop offset="0.5" stop-color="#f5c451"/>
+      <stop offset="1" stop-color="#a86b12"/>
+    </linearGradient>
+    <radialGradient id="black" cx="0.5" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#1d1d1d"/>
+      <stop offset="1" stop-color="#030303"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Outer gold ring with dotted edge -->
+  <circle cx="100" cy="100" r="99" fill="#f5c451"/>
+  <circle cx="100" cy="100" r="95" fill="none" stroke="#050505" stroke-width="1" stroke-dasharray="1.2 5"/>
+  <circle cx="100" cy="100" r="90" fill="url(#black)"/>
+  <circle cx="100" cy="100" r="82" fill="none" stroke="#f5c451" stroke-width="1.4"/>
+  <circle cx="100" cy="100" r="76" fill="none" stroke="#f5c451" stroke-width="0.6" opacity="0.7"/>
+
+  <!-- Crown -->
+  <path d="M74 66 L86 52 L100 64 L114 52 L126 66 L122 72 L78 72 Z" fill="#f5c451"/>
+  <circle cx="100" cy="48" r="3.2" fill="#f5c451"/>
+  <circle cx="86" cy="50" r="2.2" fill="#f5c451"/>
+  <circle cx="114" cy="50" r="2.2" fill="#f5c451"/>
+
+  <!-- Monogram VB drawn as shapes (no font needed) -->
+  <path d="M60 96 H73 L80 118 L87 96 H100 L86 130 H74 Z" fill="#f5c451"/>
+  <path d="M106 98 V128 H122 Q133 128 133 119 Q133 112 125 111 Q131 110 131 104 Q131 98 121 98 Z"
+        fill="none" stroke="#f5c451" stroke-width="5" stroke-linejoin="round"/>
+
+  <!-- Divider with diamond -->
+  <path d="M72 142 H92 M108 142 H128" stroke="#f5c451" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M100 136 L104 142 L100 148 L96 142 Z" fill="#f5c451"/>
+
+</svg>

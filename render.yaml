@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: vikas-vip-join
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /join
+    envVars:
+      - key: PIXEL_ID
+        value: "1501125405563837"
+      - key: ACCESS_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: CHANNEL_ID
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: TELEGRAM_URL
+        value: "https://t.me/+rxtpGFkGp2FmODk1"
