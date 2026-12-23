@@ -1,10 +1,9 @@
 // Server for the VIP join page.
-//  - Serves the pages (/join, /conversions) and static assets (/assets/*).
+//  - Serves the join page (/ and /join) and static assets (/assets/*).
 //  - POST /api/join-link   : creates a one-use Telegram invite link for each click.
 //  - POST /telegram/webhook: Telegram tells us when someone joins the channel through
 //                            one of those links; only then we send a "Subscribe" event
 //                            to the Meta Conversions API.
-//  - POST /api/conversions : generic Conversions API forwarder (used by /conversions).
 //
 // Env (never put these in the HTML):
 //   PIXEL_ID, ACCESS_TOKEN                  Meta
@@ -33,7 +32,6 @@ const CHANNEL_ID = process.env.CHANNEL_ID;
 const TELEGRAM_WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
 const TELEGRAM_URL = process.env.TELEGRAM_URL || 'https://t.me/+rxtpGFkGp2FmODk1';
 
-const ALLOWED_EVENTS = new Set(['PageView', 'ViewContent', 'Lead', 'AddToCart', 'InitiateCheckout', 'Purchase', 'CompleteRegistration', 'Subscribe']);
 
 // Pending invite links: invite_link URL -> click data. Entries expire after 7 days.
 // In-memory: pending links are lost if the server restarts.
@@ -83,45 +81,19 @@ async function sendToMeta(event) {
   return result;
 }
 
-// Browser-side Pixel forwarder (kept for /conversions).
-async function handleConversion(req, res) {
-  if (!PIXEL_ID || !ACCESS_TOKEN) {
-    return sendJson(res, 500, { error: 'Server missing PIXEL_ID or ACCESS_TOKEN' });
-  }
-  let input;
-  try {
-    input = JSON.parse(await readBody(req));
-  } catch (err) {
-    return sendJson(res, 400, { error: 'Invalid JSON body' });
-  }
-  const eventName = input.event_name;
-  if (!ALLOWED_EVENTS.has(eventName) || eventName === 'Subscribe') {
-    return sendJson(res, 400, { error: `Unsupported event_name: ${eventName}` });
-  }
-  const userData = { client_ip_address: clientIp(req), client_user_agent: req.headers['user-agent'] || '' };
-  if (input.fbp) userData.fbp = input.fbp;
-  if (input.fbc) userData.fbc = input.fbc;
-  if (input.email) userData.em = [sha256(input.email)];
-  if (input.phone) userData.ph = [sha256(String(input.phone).replace(/\D/g, ''))];
-  if (input.first_name) userData.fn = [sha256(input.first_name)];
-  if (input.last_name) userData.ln = [sha256(input.last_name)];
+// Reads a cookie (e.g. _fbp, _fbc) from the request, on the server side.
+function cookieValue(req, name) {
+  const m = (req.headers.cookie || '').match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+  return m ? decodeURIComponent(m[1]) : undefined;
+}
 
-  const event = {
-    event_name: eventName,
-    event_time: Math.floor(Date.now() / 1000),
-    event_id: String(input.event_id || crypto.randomUUID()),
-    action_source: 'website',
-    event_source_url: input.event_source_url || '',
-    user_data: userData,
-  };
-  if (input.custom_data && typeof input.custom_data === 'object') event.custom_data = input.custom_data;
-
+// Builds Meta's fbc value from an ?fbclid= in the page URL, if the ad sent one.
+function fbcFromClickId(sourceUrl) {
   try {
-    const result = await sendToMeta(event);
-    return sendJson(res, 200, { ok: true, event_id: event.event_id, events_received: result.events_received });
+    const fbclid = new URL(sourceUrl).searchParams.get('fbclid');
+    return fbclid ? `fb.1.${Date.now()}.${fbclid}` : undefined;
   } catch (err) {
-    console.error('Conversions API error:', err.message, err.details || '');
-    return sendJson(res, 502, { error: 'Could not send event' });
+    return undefined;
   }
 }
 
@@ -154,13 +126,14 @@ async function handleJoinLink(req, res) {
       return sendJson(res, 502, { error: 'Could not create invite link', url: TELEGRAM_URL });
     }
     const url = data.result.invite_link;
+    const sourceUrl = input.event_source_url || '';
     pendingLinks.set(url, {
       clickId,
-      fbp: input.fbp || undefined,
-      fbc: input.fbc || undefined,
+      fbp: cookieValue(req, '_fbp'),
+      fbc: cookieValue(req, '_fbc') || fbcFromClickId(sourceUrl),
       ip: clientIp(req),
       ua: req.headers['user-agent'] || '',
-      sourceUrl: input.event_source_url || '',
+      sourceUrl,
       createdAt: Date.now(),
     });
     return sendJson(res, 200, { url });
@@ -225,16 +198,9 @@ setInterval(() => {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
 
-  if (req.method === 'POST' && url.pathname === '/api/conversions') return handleConversion(req, res);
   if (req.method === 'POST' && url.pathname === '/api/join-link') return handleJoinLink(req, res);
   if (req.method === 'POST' && url.pathname === '/telegram/webhook') return handleTelegramWebhook(req, res);
 
-  if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/conversions')) {
-    const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8')
-      .replace(/__PIXEL_ID__/g, PIXEL_ID || 'YOUR_PIXEL_ID');
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    return res.end(html);
-  }
 
   if (req.method === 'GET' && url.pathname.startsWith('/assets/')) {
     const types = { '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
@@ -248,7 +214,7 @@ const server = http.createServer(async (req, res) => {
     return res.end('Not found');
   }
 
-  if (req.method === 'GET' && url.pathname === '/join') {
+  if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/join')) {
     const html = fs.readFileSync(path.join(__dirname, 'public', 'join.html'), 'utf8')
       .replace(/__PIXEL_ID__/g, PIXEL_ID || 'YOUR_PIXEL_ID')
       .replace(/__TELEGRAM_URL__/g, TELEGRAM_URL);
