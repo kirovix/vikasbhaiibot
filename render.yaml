@@ -8,7 +8,7 @@ services:
     healthCheckPath: /join
     envVars:
       - key: PIXEL_ID
-        value: "1501125405563837"
+        value: "1506265218310995"
       - key: ACCESS_TOKEN
         sync: false
       - key: TELEGRAM_BOT_TOKEN
