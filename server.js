@@ -19,7 +19,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const PIXEL_ID = process.env.PIXEL_ID || '1501125405563837';
+const PIXEL_ID = process.env.PIXEL_ID || '1506265218310995';
 const ACCESS_TOKEN = process.env.ACCESS_TOKEN;
 const TEST_EVENT_CODE = process.env.TEST_EVENT_CODE;
 const API_VERSION = process.env.GRAPH_API_VERSION || 'v21.0';
